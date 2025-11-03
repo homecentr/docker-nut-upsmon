@@ -1,6 +1,28 @@
-version: "3.7"
 services:
-  $$IMAGE_NAME$$:
-    build: .
-    image: homecentr/$$IMAGE_NAME$$
+  nut-upsd:
+    container_name: upsd
+    image: homecentr/nut-upsd:latest
     restart: unless-stopped
+    volumes:
+      - ./example/eaton.dev:/etc/nut/eaton.dev
+      - ./example/ups.conf:/etc/nut/ups.conf
+      - ./example/upsd.users:/etc/nut/upsd.users
+
+  nut-upsmon:
+    build: .
+    restart: unless-stopped
+    container_name: upsmon
+    command: ["-D", "-D"]
+    environment:
+      UPSMON_CONF_PATH: /upsmon.conf
+      NOTIFY_INIT_CMD: "echo Hello"
+    volumes:
+      - ./example/upsmon.conf:/upsmon.conf
+      - ./example/notify.sh:/usr/bin/notify.sh
+
+  push-gateway:
+    container_name: ups_metrics
+    image: prom/pushgateway
+    restart: unless-stopped
+    ports:
+      - 9091:9091
